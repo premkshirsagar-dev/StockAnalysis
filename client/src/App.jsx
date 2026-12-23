@@ -7,7 +7,7 @@ import "./stock-detail.css";
 import "./chart.css";
 import { useLiveMarket } from "./useLiveMarket";
 import "./live-market.css";
-import { Activity, ArrowDownRight, ArrowUpRight, Bookmark, ChevronDown, Filter, LayoutDashboard, LogOut, Radar, Search, ShieldCheck, TrendingUp, UserRound } from "lucide-react";
+import { Activity, ArrowDownRight, ArrowUpRight, BarChart3, Bookmark, ChevronDown, Filter, LayoutDashboard, LogOut, Radar, Search, ShieldCheck, TrendingUp, UserRound } from "lucide-react";
 
 const initialFilters = { search: "", sector: "", minPrice: "", maxPrice: "", minMarketCap: "", maxPeRatio: "", minChange: "" };
 const formatMoney = (value) => new Intl.NumberFormat("en-IN", { style: "currency", currency: "INR", maximumFractionDigits: 2 }).format(Number(value || 0));
