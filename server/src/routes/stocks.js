@@ -3,6 +3,9 @@ const sampleStocks = require("../data/stocks");
 const Stock = require("../models/Stock");
 const { getLiveStocks } = require("../services/upstoxService");
 const { getHistoricalCandles } = require("../services/historicalDataService");
+const { movingAverage, averageVolume, relativeVolume, calculateCrossover, buildTechnicalSnapshot } = require("../services/indicatorEngine");
+const TechnicalSnapshot = require("../models/TechnicalSnapshot");
+const { matchesTechnicalConditions, sortTechnical } = require("../services/technicalScreener");
 
 const router = express.Router();
 
@@ -68,6 +71,26 @@ router.get("/classifications", async (req, res, next) => {
       categories: [...new Set(stocks.map((stock) => stock.category))].sort(),
       industries: [...new Set(stocks.map((stock) => stock.industry))].sort()
     });
+  } catch (error) { next(error); }
+});
+
+router.get("/technical-screen", async (req, res, next) => {
+  try {
+    const rows = await TechnicalSnapshot.find().sort({ date: -1 }).limit(Number(req.query.limit || 500)).lean();
+    const filtered = sortTechnical(rows.filter((row) => matchesTechnicalConditions(row, req.query)), req.query.sortBy || "relativeVolume20", req.query.order || "desc");
+    res.json({ count: filtered.length, data: filtered });
+  } catch (error) { next(error); }
+});
+
+router.get("/:instrumentKey/technical-data", async (req, res, next) => {
+  try {
+    const interval = req.query.interval || "day";
+    const candles = await getHistoricalCandles({ instrumentKey: decodeURIComponent(req.params.instrumentKey), interval, fromDate: req.query.from, toDate: req.query.to });
+    const short = { type: req.query.shortType || "SMA", period: Number(req.query.shortPeriod || 50), source: req.query.source || "close" };
+    const long = { type: req.query.longType || "SMA", period: Number(req.query.longPeriod || 200), source: req.query.source || "close" };
+    const volumePeriod = Number(req.query.volumePeriod || 20);
+    const result = buildTechnicalSnapshot(candles, { type: req.query.type || "SMA", period: Number(req.query.period || 20), source: req.query.source || "close", volumePeriod, short, long });
+    res.json({ interval, candles, indicators: { movingAverage: movingAverage(candles, Number(req.query.period || 20), req.query.source || "close", req.query.type || "SMA"), averageVolume: averageVolume(candles, volumePeriod), relativeVolume: relativeVolume(candles, volumePeriod), crossover: calculateCrossover(candles, short, long) }, snapshot: result });
   } catch (error) { next(error); }
 });
 
